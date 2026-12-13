@@ -17,7 +17,7 @@ app.post('/api/messages', async (context) => {
     return context.json({ error: 'invalid_body', message: '요청을 처리하지 못했어요. 다시 시도해 주세요' }, 400);
   }
   const requestId = body.requestId;
-  if (!UUID_V4.test(requestId)) {
+  if (typeof requestId !== 'string' || !UUID_V4.test(requestId)) {
     return context.json({ error: 'invalid_request_id', message: '요청을 처리하지 못했어요. 다시 시도해 주세요' }, 400);
   }
 
