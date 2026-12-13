@@ -1,6 +1,7 @@
 language: ko-KR
 reviews:
   profile: chill
+  high_level_summary: false
   poem: false
   auto_review:
     enabled: true
