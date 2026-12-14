@@ -1,9 +1,15 @@
 import { Hono } from 'hono';
+import { moderate, type ModerationReason } from './moderation/moderate';
 import { kstToday, remainingReceives } from './quota';
 import { userId, UUID_V4, type UserIdVariables } from './user-id';
 
 const MAX_CONTENT_LENGTH = 100;
 const CONTROL_CHARS = /[\p{Cc}\u2028\u2029]/u;
+const MODERATION_MESSAGES: Record<ModerationReason, string> = {
+  profanity: '상대가 상처받을 수 있는 표현이 있어요. 다른 말로 바꿔 주세요',
+  personal_info: '연락처, 링크, SNS 아이디는 쓸 수 없어요',
+  self_harm: '마음이 힘들다면 자살예방상담전화 109에 전화해 보세요',
+};
 
 const app = new Hono<{ Bindings: Env; Variables: UserIdVariables }>();
 
@@ -30,6 +36,10 @@ app.post('/api/messages', async (context) => {
   }
   if (CONTROL_CHARS.test(content)) {
     return context.json({ error: 'invalid_characters', message: '줄바꿈이나 특수 문자는 쓸 수 없어요' }, 400);
+  }
+  const verdict = moderate(content);
+  if (!verdict.ok) {
+    return context.json({ error: verdict.reason, message: MODERATION_MESSAGES[verdict.reason] }, 400);
   }
 
   const now = Date.now();
