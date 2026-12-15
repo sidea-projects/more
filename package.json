@@ -12,10 +12,13 @@
     "deploy": "npm run build && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "test": "node --test 'src/**/*.test.ts'",
     "typecheck": "wrangler types && tsc -b",
     "prepare": "husky && wrangler types"
   },
   "dependencies": {
+    "badwords-ko": "^1.0.4",
+    "es-hangul": "^2.4.0",
     "hono": "^4.13.18",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
