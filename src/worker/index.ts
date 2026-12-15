@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { moderate, type ModerationReason } from './moderation/moderate';
-import { kstToday, remainingReceives } from './quota';
+import { kstToday, REMAINING_SQL, remainingReceives } from './quota';
 import { userId, UUID_V4, type UserIdVariables } from './user-id';
 
 const MAX_CONTENT_LENGTH = 100;
@@ -52,6 +52,26 @@ app.post('/api/messages', async (context) => {
     .run();
 
   return context.json({ remaining: await remainingReceives(context.env.DB, authorId, kstToday(now)) });
+});
+
+// 남은 횟수 확인과 수신 기록 저장을 SQL 한 번(INSERT ... SELECT)으로 처리해, 동시에 요청해도 하루 한도를 넘지 않는다
+app.post('/api/messages/receive', async (context) => {
+  const receiverId = context.get('userId');
+  const today = kstToday(Date.now());
+  const message = await context.env.DB.prepare(
+    `INSERT INTO deliveries (receiver_id, message_id, delivered_on)
+     SELECT ?1, id, ?3 FROM messages
+     WHERE (${REMAINING_SQL}) > 0
+       AND hidden_at IS NULL
+       AND author_id IS NOT ?1
+       AND id NOT IN (SELECT message_id FROM deliveries WHERE receiver_id = ?1)
+     ORDER BY random() LIMIT 1
+     RETURNING message_id AS id, (SELECT content FROM messages WHERE id = message_id) AS content`,
+  )
+    .bind(receiverId, today.start, today.date)
+    .first<{ id: number; content: string }>();
+
+  return context.json({ message, remaining: await remainingReceives(context.env.DB, receiverId, today) });
 });
 
 export default app;
