@@ -7,10 +7,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
-  // 운영자 API 인증(Cloudflare Access). 비어 있으면 운영자 API는 모두 403
+  // 운영자 API 인증(Cloudflare Access 앱 "more"). 비우면 운영자 API는 모두 403
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "https://little-mud-6555.cloudflareaccess.com",
+    "ACCESS_AUD": "9c401545d39f282e3289dc81dac2ae21504c62408188562ae51e14ccae6a7d6c",
   },
   "d1_databases": [
     {
