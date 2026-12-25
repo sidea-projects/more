@@ -60,23 +60,44 @@ messages.post('/', async (context) => {
 });
 
 // 남은 횟수 확인과 수신 기록 저장을 SQL 한 번(INSERT ... SELECT)으로 처리해, 동시에 요청해도 하루 한도를 넘지 않는다
-messages.post('/receive', async (context) => {
-  const receiverId = context.get('userId');
-  const today = kstToday(Date.now());
-  const message = await context.env.DB.prepare(
-    `INSERT INTO deliveries (receiver_id, message_id, delivered_on)
+function receive(db: D1Database, receiverId: string, today: ReturnType<typeof kstToday>, firstOfDay = false) {
+  return db
+    .prepare(
+      `INSERT INTO deliveries (receiver_id, message_id, delivered_on)
      SELECT ?1, id, ?3 FROM messages
      WHERE (${REMAINING_SQL}) > 0
        AND hidden_at IS NULL
        AND author_id IS NOT ?1
        AND id NOT IN (SELECT message_id FROM deliveries WHERE receiver_id = ?1)
+       ${firstOfDay ? 'AND NOT EXISTS (SELECT 1 FROM deliveries WHERE receiver_id = ?1 AND delivered_on = ?3)' : ''}
      ORDER BY random() LIMIT 1
      RETURNING message_id AS id, (SELECT content FROM messages WHERE id = message_id) AS content`,
-  )
+    )
     .bind(receiverId, today.start, today.date)
     .first<{ id: number; content: string }>();
+}
 
+messages.post('/receive', async (context) => {
+  const receiverId = context.get('userId');
+  const today = kstToday(Date.now());
+  const message = await receive(context.env.DB, receiverId, today);
   return context.json({ message, remaining: await remainingReceives(context.env.DB, receiverId, today) });
+});
+
+// 화면이 열릴 때 부른다
+messages.get('/today', async (context) => {
+  const receiverId = context.get('userId');
+  const today = kstToday(Date.now());
+  await receive(context.env.DB, receiverId, today, true);
+  const { results } = await context.env.DB.prepare(
+    `SELECT m.id, iif(m.hidden_at IS NULL, m.content, NULL) AS content
+     FROM deliveries d JOIN messages m ON m.id = d.message_id
+     WHERE d.receiver_id = ? AND d.delivered_on = ?
+     ORDER BY d.rowid`,
+  )
+    .bind(receiverId, today.date)
+    .all<{ id: number; content: string | null }>();
+  return context.json({ messages: results, remaining: await remainingReceives(context.env.DB, receiverId, today) });
 });
 
 messages.post('/:id/report', async (context) => {
