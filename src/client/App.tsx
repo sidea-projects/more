@@ -1,3 +1,5 @@
+import { Admin } from './admin/admin';
+
 export function App() {
-  return <main>more</main>;
+  return location.pathname.startsWith('/admin') ? <Admin /> : <main>more</main>;
 }
