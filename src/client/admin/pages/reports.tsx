@@ -95,7 +95,7 @@ export function Reports() {
                     {r.content}
                   </p>
                 </td>
-                <td>
+                <td className="reason">
                   <p className="tags">
                     {(Object.keys(REASONS) as Reason[])
                       .filter((key) => r[key] > 0)
@@ -110,7 +110,7 @@ export function Reports() {
                     </p>
                   ))}
                 </td>
-                <td>{r.report_count}</td>
+                <td className="count">{r.report_count}건</td>
                 <td className="date">{formatTime(r.last_reported_at)}</td>
                 <td>
                   <Status hidden={!!r.hidden_at} />

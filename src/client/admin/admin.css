@@ -66,8 +66,8 @@ body:has(.admin) {
 }
 
 .admin aside > a {
+  align-self: flex-start;
   margin-top: auto;
-  color: var(--muted);
 }
 
 .admin main {
@@ -317,4 +317,110 @@ body:has(.admin) {
   gap: 12px;
   margin-top: auto;
   padding: 12px 0;
+}
+
+/* 중간 폭: 메뉴를 위로 올려 표 자리를 넓힌다 */
+@media (max-width: 1200px) {
+  .admin {
+    flex-direction: column;
+  }
+
+  .admin aside {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 4px 12px;
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 8px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin aside > p {
+    margin: 0;
+  }
+
+  .admin aside nav {
+    display: flex;
+  }
+
+  .admin aside > a {
+    align-self: center;
+    margin: 0 0 0 auto;
+  }
+
+  .admin main {
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .admin th.reason {
+    width: 180px;
+  }
+}
+
+/* 좁은 폭: 표 한 줄을 카드처럼 쌓는다 */
+@media (max-width: 860px) {
+  .admin aside nav {
+    order: 1;
+    width: 100%;
+  }
+
+  .admin main {
+    padding: 16px;
+  }
+
+  .admin .split {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .admin .split form {
+    position: static;
+  }
+
+  /* 16px보다 작으면 아이폰에서 입력할 때 화면이 확대된다 */
+  .admin textarea {
+    font-size: 16px;
+  }
+
+  .admin table,
+  .admin tbody {
+    display: block;
+  }
+
+  .admin thead {
+    display: none;
+  }
+
+  .admin tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px 16px 14px 28px;
+  }
+
+  .admin tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+
+  .admin tbody tr > :not(.empty) {
+    padding: 0;
+    border: 0;
+  }
+
+  .admin td:first-child,
+  .admin td.reason {
+    width: 100%;
+  }
+
+  .admin td.count::before {
+    content: '신고 ';
+  }
+
+  .admin td:last-child:not(.empty) {
+    margin-left: auto;
+  }
 }

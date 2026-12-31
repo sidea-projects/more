@@ -22,7 +22,11 @@ export function Admin() {
             </a>
           ))}
         </nav>
-        <a href="/cdn-cgi/access/logout">로그아웃</a>
+        <a href="/cdn-cgi/access/logout" title="로그아웃" aria-label="로그아웃">
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" />
+          </svg>
+        </a>
       </aside>
       <main>{(MENU.find((item) => item.path === current) ?? MENU[1]).page}</main>
     </div>
