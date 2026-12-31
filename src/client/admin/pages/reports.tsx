@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Pagination } from '../components/pagination';
 import { LoadStatus, Status } from '../components/status';
 import { formatTime } from '../format';
 import { useList } from '../hooks/use-list';
@@ -23,90 +24,117 @@ const REASONS = {
 type Reason = keyof typeof REASONS;
 
 export function Reports() {
-  const { data, error, setHidden } = useList<{ reports: Report[] }>('/api/admin/reports');
   const [hiddenOnly, setHiddenOnly] = useState(false);
-  const reports = data?.reports ?? [];
-  const hidden = reports.filter((r) => r.hidden_at);
-  const visible = hiddenOnly ? hidden : reports;
+  const { data, error, setHidden, markReviewed, goTo } = useList<{
+    reports: Report[];
+    total: number;
+    hidden: number;
+    has_todo: number;
+  }>(`/api/admin/reports?hidden=${hiddenOnly ? 1 : 0}`);
+  const hasTodo = !!data?.has_todo;
+
+  const select = (hidden: boolean) => {
+    setHiddenOnly(hidden);
+    goTo(1);
+  };
 
   return (
     <>
       <h1>신고 관리</h1>
       <div role="tablist" aria-label="신고 필터">
-        <button type="button" role="tab" aria-selected={!hiddenOnly} onClick={() => setHiddenOnly(false)}>
-          전체 {reports.length}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!hiddenOnly}
+          className={hasTodo ? 'todo' : undefined}
+          title={hasTodo ? '처리 전 신고가 있어요' : undefined}
+          onClick={() => select(false)}
+        >
+          전체 {data?.total}
         </button>
-        <button type="button" role="tab" aria-selected={hiddenOnly} onClick={() => setHiddenOnly(true)}>
-          숨김 {hidden.length}
+        <button type="button" role="tab" aria-selected={hiddenOnly} onClick={() => select(true)}>
+          숨김 {data?.hidden}
         </button>
       </div>
       <LoadStatus error={error} loading={!data} />
-      {data &&
-        (visible.length ? (
-          <table>
-            <thead>
+      {data && (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">내용</th>
+              <th scope="col" className="reason">
+                신고 사유
+              </th>
+              <th scope="col" className="count">
+                신고 수
+              </th>
+              <th scope="col" className="date">
+                최근 신고일시
+              </th>
+              <th scope="col" className="status">
+                상태
+              </th>
+              <th scope="col">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            {!data.reports.length && (
               <tr>
-                <th scope="col">내용</th>
-                <th scope="col" className="count">
-                  신고 수
-                </th>
-                <th scope="col" className="reason">
-                  신고 사유
-                </th>
-                <th scope="col" className="date">
-                  최근 신고일시
-                </th>
-                <th scope="col" className="status">
-                  상태
-                </th>
-                <th scope="col">관리</th>
+                <td colSpan={6} className="empty">
+                  {hiddenOnly ? '숨긴 메시지가 없어요' : '아직 신고가 없어요'}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {visible.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.content}</td>
-                  <td>{r.report_count}</td>
-                  <td>
-                    <p className="tags">
-                      {(Object.keys(REASONS) as Reason[])
-                        .filter((key) => r[key] > 0)
-                        .sort((a, b) => r[b] - r[a])
-                        .map((key) => (
-                          <span key={key}>{REASONS[key]}</span>
-                        ))}
+            )}
+            {data.reports.map((r) => (
+              <tr key={r.id}>
+                <td>
+                  <p
+                    className={r.needs_review > 0 ? 'todo' : undefined}
+                    title={r.needs_review > 0 ? '처리 전' : undefined}
+                  >
+                    {r.content}
+                  </p>
+                </td>
+                <td>
+                  <p className="tags">
+                    {(Object.keys(REASONS) as Reason[])
+                      .filter((key) => r[key] > 0)
+                      .sort((a, b) => r[b] - r[a])
+                      .map((key) => (
+                        <span key={key}>{REASONS[key]}</span>
+                      ))}
+                  </p>
+                  {r.details.map((detail, i) => (
+                    <p key={i} className="muted">
+                      {detail}
                     </p>
-                    {r.details.map((detail, i) => (
-                      <p key={i} className="muted">
-                        {detail}
-                      </p>
-                    ))}
-                  </td>
-                  <td>{formatTime(r.last_reported_at)}</td>
-                  <td>
-                    {r.needs_review > 0 ? <span className="todo">처리 전</span> : <Status hidden={!!r.hidden_at} />}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={r.hidden_at ? undefined : 'danger'}
-                      onClick={() => setHidden(r.id, !r.hidden_at, r.last_reported_at)}
-                    >
-                      {r.hidden_at ? '복구' : '숨기기'}
+                  ))}
+                </td>
+                <td>{r.report_count}</td>
+                <td className="date">{formatTime(r.last_reported_at)}</td>
+                <td>
+                  <Status hidden={!!r.hidden_at} />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className={r.hidden_at ? undefined : 'danger'}
+                    onClick={() => setHidden(r.id, !r.hidden_at, r.last_reported_at)}
+                  >
+                    {r.hidden_at ? '복구' : '숨기기'}
+                  </button>
+                  {r.needs_review > 0 && (
+                    <button type="button" onClick={() => markReviewed(r.id, r.last_reported_at)}>
+                      문제없음
                     </button>
-                    {r.needs_review > 0 && (
-                      <button type="button" onClick={() => setHidden(r.id, false, r.last_reported_at)}>
-                        문제없음
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p>해당하는 메시지가 없어요</p>
-        ))}
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <Pagination data={data} goTo={goTo} />
     </>
   );
 }
