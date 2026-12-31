@@ -1,3 +1,4 @@
+import { Navigate, NavLink, Route, Routes } from 'react-router';
 import './admin.css';
 import { AllMessages } from './pages/all-messages';
 import { Messages } from './pages/messages';
@@ -10,16 +11,15 @@ const MENU = [
 ];
 
 export function Admin() {
-  const current = location.pathname.replace(/\/$/, '');
   return (
     <div className="admin">
       <aside>
         <p>모레 운영자</p>
         <nav aria-label="운영자 메뉴">
           {MENU.map((item) => (
-            <a key={item.path} href={item.path} aria-current={current === item.path ? 'page' : undefined}>
+            <NavLink key={item.path} to={item.path} end>
               {item.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
         <a href="/cdn-cgi/access/logout" title="로그아웃" aria-label="로그아웃">
@@ -28,7 +28,14 @@ export function Admin() {
           </svg>
         </a>
       </aside>
-      <main>{(MENU.find((item) => item.path === current) ?? MENU[1]).page}</main>
+      <main>
+        <Routes>
+          {MENU.map((item) => (
+            <Route key={item.path} path={item.path} element={item.page} />
+          ))}
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </main>
     </div>
   );
 }
