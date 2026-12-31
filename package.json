@@ -6,7 +6,7 @@
     "node": ">=26.13.0 <27"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "wrangler d1 migrations apply DB --local && vite",
     "build": "vite build",
     "preview": "npm run build && vite preview",
     "deploy": "npm run build && wrangler d1 migrations apply DB --remote && wrangler deploy",
